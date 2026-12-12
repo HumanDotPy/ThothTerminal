@@ -698,19 +698,19 @@ async def _lifespan(app: FastAPI):
     # plane and must not scan or rewrite durable research state.
 
     static_dir = BASE_DIR / "static"
-    if static_dir.exists() and not any(route.path == "/static" for route in app.router.routes):
+    if static_dir.exists() and not any(getattr(route, "path", None) == "/static" for route in app.router.routes):
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
     posture = build_security_posture(settings)
     if (
         (not posture.public)
         and settings.objects_dir.exists()
-        and not any(route.path == "/objects" for route in app.router.routes)
+        and not any(getattr(route, "path", None) == "/objects" for route in app.router.routes)
     ):
         app.mount("/objects", StaticFiles(directory=str(settings.objects_dir)), name="objects")
     if (
         (not posture.public)
         and settings.omori_generated_asset_root.exists()
-        and not any(route.path == "/omori-mood-runtime" for route in app.router.routes)
+        and not any(getattr(route, "path", None) == "/omori-mood-runtime" for route in app.router.routes)
     ):
         app.mount(
             "/omori-mood-runtime",
@@ -721,7 +721,7 @@ async def _lifespan(app: FastAPI):
         (not posture.public)
         and getattr(settings, "enable_omori_local_assets", False)
         and settings.omori_public_asset_root.exists()
-        and not any(route.path == "/omori-local" for route in app.router.routes)
+        and not any(getattr(route, "path", None) == "/omori-local" for route in app.router.routes)
     ):
         app.mount("/omori-local", StaticFiles(directory=str(settings.omori_public_asset_root)), name="omori-local")
 
