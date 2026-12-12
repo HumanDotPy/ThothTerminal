@@ -72,6 +72,7 @@ from thoth_terminal.agent_actions import (
     serialize_agent_action,
     update_agent_action_status,
 )
+from thoth_terminal.web import goal_api
 from thoth_terminal.config import configured_allowed_origins, ensure_data_dirs, settings
 from thoth_terminal.dataset_service import (
     build_dataset_chart_cards,
@@ -727,15 +728,19 @@ async def _lifespan(app: FastAPI):
 
     if getattr(settings, "web_scheduler_enabled", False):
         app.state.scheduler_task = asyncio.create_task(_scheduler_loop())
+    goals = goal_api.start(app)
     try:
         yield
     finally:
+        if goals:
+            goals.close()
         task = getattr(app.state, "scheduler_task", None)
         if task:
             task.cancel()
 
 
 app = FastAPI(title="Thoth Terminal", version=__version__, lifespan=_lifespan, default_response_class=JSONResponse)
+app.include_router(goal_api.router)
 
 
 @app.get("/public", response_class=HTMLResponse)

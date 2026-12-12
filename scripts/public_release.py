@@ -24,7 +24,7 @@ PUBLIC_DOCS = {"docs/public_release_quickstart.md", "docs/native_html.md"}
 BUILD_SCRIPTS = {"scripts/build-native-html.ps1", "scripts/build-desktop.ps1", "scripts/start-local-postgres.ps1",
                  "scripts/maintain_catalog_indexes.py",
                  "scripts/build-public-release.ps1", "scripts/public_release.py", "scripts/public-release-policy.json"}
-PUBLIC_TESTS = {"tests/test_bare_initialization.py", "tests/test_public_http_privacy.py", "tests/test_public_release_export.py", "tests/test_versioning.py", "tests/test_security_modes.py"}
+PUBLIC_TESTS = {"tests/test_renewable_goals.py", "tests/test_bare_initialization.py", "tests/test_public_http_privacy.py", "tests/test_public_release_export.py", "tests/test_versioning.py", "tests/test_security_modes.py"}
 ICONS = {f"thoth_terminal/web/static/icons/{name}" for name in
          ("thoth-terminal-1024.png", "thoth-terminal-chatgpt-128.png", "thoth-terminal.ico")}
 

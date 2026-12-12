@@ -9,6 +9,8 @@
 {% set initial_mood = mood.get('primary_mood') if ibkr.get('connected') else 'neutral' %}
 {% block content %}
 <main class="home-v3" data-home-mood-root data-mood="{{ initial_mood or 'neutral' }}">
+  <div><button class="btn" id="open-goal">/goal · Persistent research</button></div>
+  {% include "goal_dialog.html" %}
   {% if first_run %}
   <section class="home-v3-hero" aria-labelledby="welcome-title">
     <div class="home-v3-identity">
