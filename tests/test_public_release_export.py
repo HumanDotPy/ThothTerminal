@@ -140,3 +140,48 @@ def test_parent_directory_junction_is_rejected_before_reading(source):
         package.symlink_to(target, target_is_directory=True)
     with pytest.raises(release.ReleaseError, match="Links/reparse points"):
         release.export(repo, output, allow_dirty=True, reviewed_paths=("thoth_terminal/main.py",))
+
+
+def test_official_export_ignores_hidden_worktree_changes(source):
+    repo, output = source
+    git(repo, "update-index", "--assume-unchanged", "thoth_terminal/main.py")
+    (repo / "thoth_terminal/main.py").write_text("operator research")
+    with zipfile.ZipFile(release.export(repo, output)) as archive:
+        name = next(n for n in archive.namelist() if n.endswith("/main.py"))
+        assert b"public app" in archive.read(name)
+
+
+def test_wrong_history_root_is_rejected(source):
+    with pytest.raises(release.ReleaseError, match="history root"):
+        release.audit_history(source[0])
+
+
+@pytest.mark.parametrize("extra", [True, False])
+def test_history_catches_removed_operator_content(source, monkeypatch, extra):
+    repo, _ = source
+    policy = repo / "scripts/public-release-policy.json"
+    config = json.loads(policy.read_text())
+    config["files"].append("scripts/public-release-policy.json")
+    policy.write_text(json.dumps(config))
+
+    def commit():
+        git(repo, "add", ".")
+        git(repo, "-c", "user.name=Release Test", "-c", "user.email=test@example.com",
+            "commit", "-qm", "Fixture")
+
+    commit()
+    # Recreate a single valid root including the policy itself.
+    git(repo, "checkout", "--orphan", "clean")
+    commit()
+    monkeypatch.setattr(release, "PUBLIC_ROOT", git(repo, "rev-parse", "HEAD"))
+    release.audit_history(repo)
+    path = repo / ("research.db" if extra else "thoth_terminal/main.py")
+    path.write_text("ghp_" + "a" * 35)
+    commit()
+    if extra:
+        path.unlink()
+    else:
+        path.write_text("public app")
+    commit()
+    with pytest.raises(release.ReleaseError, match="Unapproved tree" if extra else "credential"):
+        release.audit_history(repo)

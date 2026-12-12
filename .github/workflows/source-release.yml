@@ -6,7 +6,6 @@ on:
       tag:
         description: Existing release tag matching the project version
         required: true
-        default: v0.3.1-beta.1
         type: string
 
 permissions:
@@ -18,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0
+          persist-credentials: false
           ref: ${{ inputs.tag }}
       - uses: actions/setup-python@v6
         with:
@@ -49,10 +50,12 @@ jobs:
           (directory / (canonical.name + '.sha256')).write_text(hashlib.sha256(canonical.read_bytes()).hexdigest() + '  ' + canonical.name + '\n')
           print(f'Verified {len(receipt["files"])} source files at {receipt["git_sha"]}')
           PY
-      - name: Upload verified assets and publish the beta
+      - name: Upload verified assets and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           gh release upload "$RELEASE_TAG" dist/public-release/*.zip dist/public-release/*.sha256 dist/public-release/PUBLIC_RELEASE_MANIFEST.json --clobber
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease
+          prerelease=false
+          if [[ "$RELEASE_TAG" == *-* ]]; then prerelease=true; fi
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$prerelease"
