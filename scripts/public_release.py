@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -94,11 +95,72 @@ def scan(name: str, payload: bytes, binary_hashes: dict[str, str]) -> None:
             raise ReleaseError(f"Privacy scan failed [{category}]: {name}")
 
 
+PUBLIC_ROOT = "d0c548bfb0949161b7f2448ad06cbe4c9418d0f8"
+WORKFLOWS = {".github/workflows/source-release.yml", ".github/workflows/public-boundary.yml"}
+
+
+def committed_files(repo: Path, revision: str) -> dict[str, str]:
+    files = {}
+    for row in git(repo, "ls-tree", "-rz", revision).split(b"\0"):
+        if not row:
+            continue
+        meta, raw_path = row.split(b"\t", 1)
+        mode, kind, oid = meta.decode().split()
+        if kind != "blob" or mode not in {"100644", "100755"}:
+            raise ReleaseError("Non-regular Git object")
+        files[raw_path.decode()] = oid
+    return files
+
+
+def read_objects(repo: Path, ids: set[str]) -> dict[str, bytes]:
+    stream = io.BytesIO(subprocess.run(
+        ["git", "-C", str(repo), "cat-file", "--batch"], check=True,
+        input="".join(oid + "\n" for oid in ids).encode(), capture_output=True,
+    ).stdout)
+    blobs = {}
+    for _ in ids:
+        oid, kind, size = stream.readline().split()
+        data = stream.read(int(size))
+        if kind != b"blob" or len(data) != int(size) or stream.read(1) != b"\n":
+            raise ReleaseError("Invalid Git blob")
+        blobs[oid.decode()] = data
+    return blobs
+
+
+def audit_history(repo: Path) -> None:
+    """Check every reachable snapshot, including files deleted before the tip."""
+    if git(repo, "rev-parse", "--is-shallow-repository").strip() != b"false":
+        raise ReleaseError("Full public history required")
+    roots = git(repo, "rev-list", "--max-parents=0", "HEAD").decode().splitlines()
+    if roots != [PUBLIC_ROOT]:
+        raise ReleaseError("Unexpected public history root")
+    scan("commit messages", git(repo, "log", "--format=%B", "HEAD"), {})
+    seen = set()
+    policy_name = "scripts/public-release-policy.json"
+    for rev in git(repo, "rev-list", "--reverse", "HEAD").decode().splitlines():
+        files = committed_files(repo, rev)
+        if policy_name not in files:
+            raise ReleaseError("Missing public policy")
+        policy = json.loads(git(repo, "show", f"{rev}:{policy_name}"))
+        allowed = set(policy["files"])
+        hashes = policy["binary_sha256"]
+        if (set(files) - WORKFLOWS != allowed or set(hashes) - ICONS
+                or not all(permitted(name) for name in allowed)):
+            raise ReleaseError(f"Unapproved tree at {rev}")
+        pending = {(name, oid, hashes.get(name)) for name, oid in files.items()} - seen
+        blobs = read_objects(repo, {oid for _, oid, _ in pending})
+        for name, oid, _ in pending:
+            scan(name, blobs[oid], hashes)
+        seen.update(pending)
+
+
 def export(repo: Path, output: Path, *, allow_dirty: bool = False,
            reviewed_paths: tuple[str, ...] = (), committed_unreviewed: bool = False) -> Path:
     repo = repo.resolve()
     policy_name = "scripts/public-release-policy.json"
-    policy_payload = read_file(repo, policy_name)
+    snapshot = {} if allow_dirty else committed_files(repo, "HEAD")
+    policy_payload = (read_file(repo, policy_name) if allow_dirty
+                      else git(repo, "show", f"HEAD:{policy_name}"))
     policy = json.loads(policy_payload)
     names = policy["files"]
     for name in names:
@@ -135,10 +197,13 @@ def export(repo: Path, output: Path, *, allow_dirty: bool = False,
     if committed_unreviewed and not allow_dirty:
         raise ReleaseError("Committed-unreviewed mode is only allowed for local previews")
     # Snapshot once, scan those exact bytes, and write only those bytes.
+    committed = read_objects(repo, {snapshot[name] for name in names}) if snapshot else {}
     payloads = {}
     for name in names:
         safe_path(name)
-        if committed_unreviewed and name in changed and name not in reviewed:
+        if snapshot:
+            payload = committed[snapshot[name]]
+        elif committed_unreviewed and name in changed and name not in reviewed:
             payload = git(repo, "show", f"HEAD:{name}")
         else:
             payload = read_file(repo, name)
@@ -178,6 +243,7 @@ def main() -> int:
     parser.add_argument("--committed-unreviewed", action="store_true")
     args = parser.parse_args()
     try:
+        audit_history(args.repo)
         archive = export(args.repo, args.output or args.repo / "dist/public-release",
                          allow_dirty=args.allow_dirty, reviewed_paths=tuple(args.reviewed_path),
                          committed_unreviewed=args.committed_unreviewed)
