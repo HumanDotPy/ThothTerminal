@@ -307,7 +307,10 @@ def home(request: Request, db: Session = Depends(get_session)) -> HTMLResponse:
                 "body_class": "public-mode",
             },
         )
-    intelligence = _HOME_INTELLIGENCE_CACHE.get_or_set(
+    from thoth_terminal.onboarding import first_run_step
+
+    step = first_run_step(db)
+    intelligence = {} if step else _HOME_INTELLIGENCE_CACHE.get_or_set(
         f"home:{_cache_scope()}:intelligence",
         lambda: build_home_intelligence(db),
         ttl_s=_HOME_INTELLIGENCE_CACHE_TTL_S,
@@ -319,6 +322,7 @@ def home(request: Request, db: Session = Depends(get_session)) -> HTMLResponse:
             "title": "Thoth Terminal",
             "body_class": "home-cockpit",
             "intelligence": intelligence,
+            "first_run": step,
         },
     )
 

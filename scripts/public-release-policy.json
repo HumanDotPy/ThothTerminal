@@ -32,6 +32,7 @@
     "tests/test_public_release_export.py",
     "tests/test_security_modes.py",
     "tests/test_versioning.py",
+    "thoth_terminal/onboarding.py",
     "thoth_terminal/__init__.py",
     "thoth_terminal/__main__.py",
     "thoth_terminal/_version.py",

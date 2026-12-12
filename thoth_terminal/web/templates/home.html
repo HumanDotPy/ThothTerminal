@@ -9,6 +9,31 @@
 {% set initial_mood = mood.get('primary_mood') if ibkr.get('connected') else 'neutral' %}
 {% block content %}
 <main class="home-v3" data-home-mood-root data-mood="{{ initial_mood or 'neutral' }}">
+  {% if first_run %}
+  <section class="home-v3-hero" aria-labelledby="welcome-title">
+    <div class="home-v3-identity">
+      <div class="workspace-kicker">Thoth Terminal · Local workspace</div>
+      {% if first_run == 'welcome' %}
+      <h1 id="welcome-title">Start a library</h1>
+      <p>Choose a public feed or add your own source. You can read and save articles without a model key.</p>
+      <nav><a class="btn primary" href="/sources/setup">Choose a starter pack</a><a class="btn" href="/sources/new">Add a source</a></nav>
+      {% else %}
+      <h1 id="welcome-title">Check your sources</h1>
+      <p>Your sources are configured. Once the first articles arrive, open the feed to review them.</p>
+      <nav><a class="btn primary" href="/sources">Check connection status</a><a class="btn" href="/feed">Open feed</a></nav>
+      {% endif %}
+    </div>
+    <div class="home-v3-brief">
+      <h2>How it works</h2>
+      <ol>
+        <li>Review a pack before choosing Add &amp; test. Thoth then contacts those sites.</li>
+        <li>Open a document in the feed and save a note about it.</li>
+        <li>Return here to review changes. External models receive the context you send them.</li>
+      </ol>
+      <a class="btn" href="/feed">Explore without setup</a>
+    </div>
+  </section>
+  {% else %}
   <section class="home-v3-hero">
     <div class="home-v3-identity">
       <div class="workspace-kicker">Tactical research terminal</div>
@@ -16,6 +41,7 @@
       <p>Research memory, model changes, and active investigations.</p>
       <nav><a class="btn" href="/feed">Review evidence</a><a class="btn" href="/consensus">Open models</a><a class="btn" href="/agents/cloud">Investigate</a></nav>
     </div>
+    {% if ibkr.get("enabled") %}
     <div class="home-v3-omori">
       <div class="omori-live-stage"><img data-home-omori src="/omori-mood-runtime/previews/portraits/omori-{{ initial_mood if initial_mood in ['neutral','happy','ecstatic','manic','sad','depressed','miserable','angry','enraged','furious','victory','defeated','injured'] else 'neutral' }}.gif" alt="Omori portfolio state" /></div>
       <div class="omori-live-copy"><span>Portfolio state</span><b data-home-mood-label>{{ (initial_mood or 'neutral')|upper }}</b><small>{{ mood.get('caption') or ('IBKR is not connected.' if not ibkr.get('connected') else 'Live portfolio state') }}</small></div>
@@ -24,8 +50,9 @@
         <div><span>YTD</span><b data-home-ytd>{{ portfolio_metrics.get('ytd_pnl_pct', '—') }}</b></div>
         <div><span>IBKR</span><b>{{ 'LIVE' if ibkr.get('connected') else 'STANDBY' if ibkr.get('enabled') else 'OFF' }}</b></div>
       </div>
-      {% if ibkr.get('enabled') and not ibkr.get('connected') %}<a class="home-v3-auth" href="/ibkr/auth">Connect IBKR</a>{% elif not ibkr.get('enabled') %}<a class="home-v3-auth" href="/settings#integrations">Configure portfolio</a>{% endif %}
+      {% if ibkr.get('enabled') and not ibkr.get('connected') %}<a class="home-v3-auth" href="/ibkr/auth">Connect IBKR</a>{% endif %}
     </div>
+    {% endif %}
     <div class="home-v3-brief">
       <div class="home-v3-brief-head"><span>Session briefing</span><time>{{ (command.get('generated_at') or '')[:16].replace('T',' ') }}</time></div>
       <div class="home-v3-metrics"><a href="/instruments/requests"><b>{{ metrics.get('open_gaps', 0) }}</b><span>open gaps</span></a><a href="/consensus"><b>{{ metrics.get('model_revisions', 0) }}</b><span>recent estimates</span></a><a href="/agents"><b>{{ metrics.get('active_runs', 0) }}</b><span>active agents</span></a></div>
@@ -52,6 +79,7 @@
     <details><summary><span><b>Attention queue</b><small>Material changes and unresolved intake</small></span><strong>{{ metrics.get('attention', 0) }}</strong></summary><div class="home-v3-detail-list">{% for item in command.get('attention') or [] %}<a href="{{ item.get('href') or '/feed' }}"><time>{{ (item.get('event_time') or '')[:10] }}</time><div><b>{{ item.get('title') }}</b><small>{{ item.get('summary') }}</small></div></a>{% endfor %}</div></details>
     <details><summary><span><b>Agent execution</b><small>Runs, tools, errors, and throughput</small></span><strong>{{ (command.get('agent_runs') or [])|length }}</strong></summary><div class="home-v3-agent-list">{% for run in command.get('agent_runs') or [] %}<a href="/agents"><span>#{{ run.get('id') }} {{ run.get('run_type') }}</span><b>{{ run.get('status') }}</b><small>{{ run.get('tool_calls') if run.get('tool_calls') is not none else '—' }} tools · {{ ('%.1f tok/s'|format(run.get('generation_tps'))) if run.get('generation_tps') is not none else 'throughput unavailable' }}</small></a>{% endfor %}</div></details>
   </div>
+  {% endif %}
 </main>
 {% endblock %}
 {% block scripts %}

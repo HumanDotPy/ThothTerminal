@@ -35,3 +35,26 @@ def test_initialization_is_bare_and_preserves_existing_research():
             assert session.query(SourceState).count() == 2
     finally:
         engine.dispose()
+
+
+def test_first_run_is_read_only_and_advances_after_explicit_setup():
+    from thoth_terminal.onboarding import first_run_step
+    from thoth_terminal.source_starter_packs import install_starter_pack, starter_pack_payloads
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    seed_all(engine)
+    with Session(engine) as db:
+        assert first_run_step(db) == "welcome"
+        assert not db.new and not db.dirty
+        pack = starter_pack_payloads()[0]["id"]
+        installed, count = install_starter_pack(db, pack_id=pack)
+        assert count == len(installed) > 0
+        db.commit()
+    with Session(engine) as db:
+        assert first_run_step(db) == "waiting"
+        assert install_starter_pack(db, pack_id=pack)[1] == 0
+        db.add(Note(title="First observation", body_md="Review this source", created_at=utcnow(), updated_at=utcnow()))
+        db.flush()
+        assert first_run_step(db) is None
+    engine.dispose()
