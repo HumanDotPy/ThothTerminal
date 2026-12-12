@@ -1,0 +1,28 @@
+<dialog id="research-goal" aria-labelledby="goal-heading">
+  <form method="dialog"><button aria-label="Close goal controls">Close</button></form>
+  <h2 id="goal-heading">Persistent research</h2>
+  <p>DeepSeek receives the objective, your directions, the previous checkpoint and up to eight feed excerpts per call. Work continues while Thoth runs, even with this window closed.</p>
+  <p id="goal-state" role="status"></p>
+  <p id="goal-objective"></p>
+  <p id="goal-result"></p>
+  <div id="goal-citations"></div>
+  <label id="goal-prompt">Objective or new direction
+    <textarea id="goal-text" maxlength="600" rows="3" placeholder="/goal Track new evidence about battery recycling"></textarea>
+  </label>
+  <fieldset id="goal-budget">
+    <legend>Budget for this cycle</legend>
+    <label>Model calls <input id="goal-calls" type="number" min="1" max="100" value="8" /></label>
+    <label>Seconds between calls <input id="goal-delay" type="number" min="30" max="86400" value="300" /></label>
+  </fieldset>
+  <div id="goal-actions">
+    <button data-action="start">Start goal</button>
+    <button data-action="steer">Update direction</button>
+    <button data-action="pause">Pause</button>
+    <button data-action="resume">Resume</button>
+    <button data-action="renew">Renew budget</button>
+    <button data-action="stop">Stop goal</button>
+  </div>
+  <p id="goal-error" role="alert"></p>
+</dialog>
+<link rel="stylesheet" href="/static/goal.css">
+<script type="module" src="/static/goal.js"></script>

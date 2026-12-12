@@ -1575,17 +1575,7 @@ body.nav-open .nav {
   }
 }
 
-@font-face {
-  font-family: "OmoriGame";
-  src: url("/omori-mood-runtime/fonts/OMORI_GAME.ttf") format("truetype");
-  font-display: swap;
-}
 
-@font-face {
-  font-family: "OmoriGame2";
-  src: url("/omori-mood-runtime/fonts/OMORI_GAME2.ttf") format("truetype");
-  font-display: swap;
-}
 
 html {
   --thoth-mood-accent: #d8d8d8;

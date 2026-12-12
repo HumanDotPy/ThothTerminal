@@ -31,11 +31,6 @@
   --transition-med:.2s ease;
 }
 
-@font-face{
-  font-family:"OMORI GAME";
-  src:url("/omori-mood-runtime/fonts/OMORI_GAME.ttf") format("truetype");
-  font-display:swap;
-}
 
 .robotics-model{
   width:min(1760px, calc(100vw - 28px));
