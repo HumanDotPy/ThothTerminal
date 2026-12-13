@@ -3,7 +3,7 @@ import threading
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 
-from thoth_terminal.agent.llm_client import ChatMessage, chat_json_auto
+from thoth_terminal.agent.llm_client import LLM_METADATA_KEY, ChatMessage, chat_json_auto
 from thoth_terminal.config import settings
 from thoth_terminal.db import session_factory
 from thoth_terminal.renewable_goals import Command, GoalLoop
@@ -15,9 +15,12 @@ router = APIRouter()
 def deepseek(prompt: str, cancel: threading.Event) -> dict:
     if cancel.is_set():
         raise InterruptedError
-    return chat_json_auto(messages=[ChatMessage(role="user", content=prompt)],
-                          provider="deepseek", model=settings.deepseek_model,
-                          timeout_s=90, max_output_tokens=1500)
+    answer = chat_json_auto(messages=[ChatMessage(role="user", content=prompt)],
+                            provider="deepseek", model=settings.deepseek_model,
+                            timeout_s=90, max_output_tokens=1500)
+    # The client adds usage metadata after parsing the model's JSON.
+    answer.pop(LLM_METADATA_KEY, None)
+    return answer
 
 
 def start(app: FastAPI) -> GoalLoop | None:
