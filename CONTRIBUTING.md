@@ -16,7 +16,7 @@ Install pytest in your development environment and run focused tests:
 
 ```powershell
 python -m pip install pytest pytest-subtests
-python -m pip install --target .tmp/test-deps "httpx>=0.27,<1"
+python -m pip install --target .tmp/test-deps "httpx>=0.28,<1" "httpx2>=2,<3" "starlette==1.7.0"
 $env:PYTHONPATH = (Resolve-Path .tmp/test-deps).Path
 python -m pytest tests/test_public_http_privacy.py tests/test_security_modes.py -q
 ```

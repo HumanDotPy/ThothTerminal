@@ -7,15 +7,15 @@ Desktop, web, and agent tools share the same research objects.
 Built by [Agentic Systems Group](https://agenticsystemsgroup.com/).
 The public project lives at [HumanDotPy/ThothTerminal](https://github.com/HumanDotPy/ThothTerminal).
 
-## Final beta
+## Thoth Terminal 1.0
 
-**0.3.1-beta.1** is a source release for an independent installation. It includes
+**1.0.0** is a source release for an independent installation. It includes
 application code, the required Rust extension, and build instructions. It
 contains no operator database, documents, research watchlists, private reports,
 model credentials, or authenticated browser profiles.
 
 Start with the [installation guide](docs/public_release_quickstart.md).
-This beta requires some setup; it is not a prebuilt Windows installer.
+Build from source with Python, Rust and PostgreSQL.
 
 ## What it does
 

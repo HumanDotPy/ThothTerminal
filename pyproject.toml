@@ -1,6 +1,6 @@
 [project]
 name = "thoth-terminal"
-version = "0.3.1-beta.1"
+version = "1.0.0"
 description = "Local-first research workspace for sources, datasets, evidence, reports, and agent workflows."
 readme = "README.md"
 requires-python = ">=3.11"

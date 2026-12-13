@@ -194,3 +194,10 @@ def test_public_artifact_cannot_read_outside_object_store(isolated_client, tmp_p
     response = client.get(f"/public/reports/public-example/artifacts/{artifact_id}/raw")
     assert response.status_code == 404
     assert "SYNTHETIC PRIVATE FILE BYTES" not in response.text
+
+
+def test_public_host_cannot_drive_research_goals(isolated_client):
+    client, _ = isolated_client
+    response = client.post("/api/research/goal", headers={"x-thoth-goal": "1"},
+                           json={"action": "start", "instruction": "test"})
+    assert response.status_code == 404
