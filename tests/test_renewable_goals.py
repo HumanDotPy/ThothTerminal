@@ -102,3 +102,18 @@ def test_bad_citation_cannot_replace_last_checkpoint(loop, monkeypatch):
     state = status(loop)
     assert state["error"] and state["status"] == "paused"
     assert state["checkpoint"]["summary"] == "Evidence recorded"
+
+
+def test_opt_in_daily_renewal_never_accumulates_missed_days(loop, monkeypatch):
+    now = goals.time.time()
+    goal = loop.command(Command(action="start", instruction="Monitor", calls=1, daily=True))
+    loop.step()
+    assert status(loop)["remaining"] == 0 and status(loop)["daily"]
+    monkeypatch.setattr(goals.time, "time", lambda: now + 3600)
+    assert (loop.step() or 0) > 80000
+    monkeypatch.setattr(goals.time, "time", lambda: now + 3 * 86400)
+    loop.step()
+    assert status(loop)["remaining"] == 0 and status(loop)["calls"] == 2
+    loop.command(Command(action="stop", goal_id=goal["id"]))
+    monkeypatch.setattr(goals.time, "time", lambda: now + 5 * 86400)
+    assert loop.step() is None

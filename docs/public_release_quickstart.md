@@ -59,6 +59,23 @@ Thoth adds each pack idempotently and queues an immediate connection check.
 The advanced editor remains available for custom RSS, web lists, filings,
 browser-backed sources, Google sources, and data APIs.
 
+## Follow a research goal
+
+On Home, open **/goal** and enter an objective. For example, try
+`/goal Track new public benchmarks for model inference and note what each measures.`
+Review the budget and interval before starting. You need a configured DeepSeek
+API key and eligible RSS, filing or news articles. Up to eight excerpts, the
+objective, your steering and the previous checkpoint go to DeepSeek per call.
+Model charges may apply. Opening the controls alone does not start a goal.
+
+Closing the controls leaves the goal running. Pause to hold progress or change
+the call budget. Resume keeps the remaining calls. Renew replaces the budget.
+Daily renewal is optional. It replaces the allowance every 24 hours without
+banking unused calls. Stop ends this goal. Calls already started can still incur charges. On restart
+Thoth recovers from the last verified checkpoint. A failed or unsupported
+response pauses the goal for review. Check linked documents before using
+the model's summary.
+
 ## Privacy defaults
 
 - The app binds to `127.0.0.1`.

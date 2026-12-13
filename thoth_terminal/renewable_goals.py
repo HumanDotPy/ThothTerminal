@@ -27,8 +27,14 @@ class Command(BaseModel):
     action: Literal["status", "start", "pause", "resume", "steer", "stop", "renew"]
     goal_id: int | None = None
     instruction: str = Field(default="", max_length=600)
+    daily: bool = False
     calls: int = Field(default=8, ge=1, le=100)
     interval: int = Field(default=300, ge=30, le=86400)
+
+
+def budget(cmd: Command) -> dict:
+    return dict(remaining=cmd.calls, interval=cmd.interval, daily=cmd.daily,
+                allowance=cmd.calls, reset=time.time() + 86400)
 
 
 class Checkpoint(BaseModel):
@@ -58,7 +64,7 @@ def snapshot(row: CloudGoalRun | None) -> dict:
     stats = row.stats_json
     return dict(id=row.id, status=row.status, objective=row.objective, error=row.error,
                 checkpoint=row.final_result, calls=stats["calls"], remaining=stats["remaining"],
-                interval=stats["interval"], steering=stats.get("steering", ""))
+                daily=stats.get("daily", False), interval=stats["interval"], steering=stats.get("steering", ""))
 
 
 class GoalLoop:
@@ -98,8 +104,7 @@ class GoalLoop:
                     raise ValueError("Enter a research objective.")
                 row = CloudGoalRun(task_kind=KIND, status="running", objective=objective,
                                    provider=self.provider, model=self.model, created_at=utcnow(),
-                                   updated_at=utcnow(), stats_json=dict(calls=0, remaining=cmd.calls,
-                                                                       interval=cmd.interval))
+                                   updated_at=utcnow(), stats_json=dict(calls=0, **budget(cmd)))
                 db.add(row)
                 db.flush()
             else:
@@ -119,7 +124,7 @@ class GoalLoop:
                     if row.status != "paused":
                         raise ValueError("Pause before changing the budget.")
                     if cmd.action == "renew":
-                        stats.update(remaining=cmd.calls, interval=cmd.interval)
+                        stats.update(budget(cmd))
                     if stats["remaining"] <= 0:
                         raise ValueError("Renew the call budget to continue.")
                     row.status = "running"
@@ -142,12 +147,17 @@ class GoalLoop:
             delay = stats.get("due", 0) - now
             if delay > 0:
                 return min(delay, 30)
+            if stats.get("daily"):
+                if now >= stats["reset"]:
+                    stats.update(remaining=stats["allowance"], reset=now + 86400)
+                elif stats["remaining"] <= 0:
+                    return stats["reset"] - now
             if stats["remaining"] <= 0:
                 row.status = "paused"
                 self.record(db, row, "budget")
                 return None
             query = row.final_result.get("query", "")
-            docs = evidence(db, query or row.objective[:100])
+            docs = evidence(db, query if row.final_result else row.objective[:100])
             if not docs:
                 row.status = "paused"
                 row.error = "No eligible evidence. Connect a public feed and resume."
@@ -192,7 +202,7 @@ class GoalLoop:
                 if answer.complete:
                     row.status = "complete"
                     row.completed_at = utcnow()
-                elif not stats["remaining"]:
+                elif not stats["remaining"] and not stats.get("daily"):
                     row.status = "paused"
             self.record(db, row, "checkpoint" if answer else "interrupted")
             return 0

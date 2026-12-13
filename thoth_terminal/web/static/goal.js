@@ -8,7 +8,7 @@ function render(data) {
   const active = ['running', 'paused'].includes(data.status);
   const paused = data.status === 'paused';
   field('state').textContent = data.id
-    ? [data.status, data.calls + ' calls used', data.remaining + ' left', data.interval + 's interval'].join(' · ')
+    ? [data.status, data.calls + ' calls used', data.remaining + ' left', data.interval + 's interval', data.daily && active ? 'Daily renewal on' : ''].filter(Boolean).join(' · ')
     : 'Ready to start';
   field('objective').textContent = [data.objective, data.steering].filter(Boolean).join(' — ');
   field('result').textContent = data.checkpoint?.summary || '';
@@ -36,6 +36,7 @@ async function command(action) {
   const body = { action, goal_id: goal?.id };
   if (['start', 'steer'].includes(action)) body.instruction = field('text').value.trim();
   if (['start', 'renew'].includes(action)) {
+    body.daily = field('daily').checked;
     body.calls = field('calls').valueAsNumber;
     body.interval = field('delay').valueAsNumber;
   }
@@ -46,6 +47,7 @@ async function command(action) {
     });
     const data = await response.json();
     if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Check the model call and interval limits.');
+    if (['start', 'renew'].includes(action)) field('daily').checked = false;
     if (body.instruction) field('text').value = '';
     render(data);
   } catch (error) {
