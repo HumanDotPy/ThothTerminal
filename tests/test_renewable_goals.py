@@ -30,6 +30,26 @@ def status(loop):
     return loop.command(Command(action="status"))
 
 
+def test_deepseek_transport_metadata_does_not_break_checkpoint(loop, monkeypatch):
+    import json
+    from unittest.mock import Mock
+
+    import requests
+    from thoth_terminal.web import goal_api
+
+    response = Mock(status_code=200)
+    response.json.return_value = {
+        "choices": [{"message": {"content": json.dumps(answer("", None))}}],
+        "usage": {"total_tokens": 114},
+    }
+    monkeypatch.setattr(requests, "post", Mock(return_value=response))
+    monkeypatch.setattr(goal_api.settings, "deepseek_api_key", "fixture")
+    loop.infer = goal_api.deepseek
+    start(loop, calls=1)
+    loop.step()
+    assert status(loop)["checkpoint"] == answer("", None)
+
+
 def test_budget_recovery_and_completion(loop):
     start(loop, calls=1)
     loop.step()
